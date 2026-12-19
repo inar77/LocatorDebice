@@ -9,39 +9,89 @@
   <script type="module" src="app.mjs"></script>
 </head>
 <body>
-  <main>
-    <header>
-      <p class="eyebrow">LOCATORDEVICE <span>PROTOTYP</span></p>
-      <h1>Znajdź swoje miejsce</h1>
-      <p class="intro">Wybierz wagon i sprawdź, ile rzędów dzieli Cię od miejsca, licząc od drzwi, którymi wchodzisz.</p>
-    </header>
-    <form id="lookup" class="card" novalidate>
-      <label class="seat-label" for="wagon-choice">Wagon z biletu</label>
-      <select class="wagon-choice" id="wagon-choice" name="wagon"><option value="">Wybierz wagon</option></select>
-      <fieldset>
-        <legend>Którymi drzwiami wchodzisz?</legend>
-        <label class="choice"><input type="radio" name="door" value="A"> Drzwi A</label>
-        <label class="choice"><input type="radio" name="door" value="B"> Drzwi B</label>
-        <p id="entry-hint" class="hint">Wybierz wejście oznaczone na mapie.</p>
-      </fieldset>
-      <label class="seat-label" for="seat">Numer miejsca</label>
-      <div class="lookup-row">
-        <input id="seat" name="seat" inputmode="numeric" autocomplete="off" placeholder="np. 28" aria-describedby="seat-hint">
-        <button type="submit">Pokaż miejsce</button>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <path d="M8 24V9h9m0 0h6v15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="8" cy="24" r="3" fill="currentColor"/>
+          <circle cx="23" cy="24" r="3" fill="currentColor"/>
+          <path d="M12 14h7m-7 5h7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>Locator<span class="brand-end">Device</span></span>
       </div>
-      <p id="seat-hint" class="hint">Wybierz wagon, aby sprawdzić dostępne miejsca.</p>
-      <div id="result" class="result" role="status" aria-atomic="true"></div>
-      <a id="route-link" class="route-link" href="#map-title" hidden>Zobacz trasę na mapie ↓</a>
-    </form>
-    <section class="card map-card" aria-labelledby="map-title">
-      <p class="eyebrow">SKŁAD DEMONSTRACYJNY</p>
-      <h2 id="map-title" tabindex="-1">Mapa miejsc</h2>
-      <figure aria-describedby="map-note">
-        <p id="map-empty" class="hint" hidden>Wybierz wagon, aby zobaczyć jego układ.</p>
-        <svg id="wagon" class="wagon" role="img" aria-labelledby="wagon-title" aria-describedby="wagon-description"></svg>
-        <figcaption id="map-note">Drzwi A są u góry mapy, a drzwi B na dole. Numery rzędów liczymy od drzwi A.</figcaption>
-      </figure>
-    </section>
+      <span class="demo-badge"><span aria-hidden="true"></span> DEMO</span>
+    </header>
+    <div class="workspace">
+      <section class="guide-pane" aria-labelledby="page-title">
+        <header class="intro">
+          <p class="eyebrow">01 <span aria-hidden="true">/</span> PROWADZENIE DO MIEJSCA</p>
+          <h1 id="page-title">Znajdź swoje miejsce<span class="title-dot">.</span></h1>
+          <p>Wpisz numer z biletu. Zobaczysz trasę od wybranych drzwi.</p>
+        </header>
+        <form id="lookup" class="card lookup-card" novalidate>
+          <div class="entry-strip">
+            <div class="entry-title">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 22s6-5.7 6-12a6 6 0 0 0-12 0c0 6.3 6 12 6 12Z"/><circle cx="12" cy="10" r="2"/>
+              </svg>
+              Punkt startowy
+            </div>
+            <div class="entry-tags">
+              <span class="entry-tag" id="context-wagon" hidden></span>
+              <span class="entry-tag" id="context-door" hidden></span>
+              <span class="entry-tag qr-tag" id="context-link" hidden>Z linku</span>
+            </div>
+          </div>
+          <div class="form-body">
+            <div class="entry-picker">
+              <div>
+                <label class="field-label" for="wagon-choice">Wagon z biletu</label>
+                <select class="wagon-choice" id="wagon-choice" name="wagon"><option value="">Wybierz wagon</option></select>
+              </div>
+              <fieldset>
+                <legend class="field-label">Drzwi wejściowe</legend>
+                <div class="door-picker">
+                  <label class="choice"><input type="radio" name="door" value="A" aria-label="Drzwi A"><span aria-hidden="true">A</span></label>
+                  <label class="choice"><input type="radio" name="door" value="B" aria-label="Drzwi B"><span aria-hidden="true">B</span></label>
+                </div>
+              </fieldset>
+            </div>
+            <p id="entry-hint" class="hint">Wybierz wejście oznaczone na mapie.</p>
+            <div class="seat-picker">
+              <label class="field-label" for="seat">Numer miejsca</label>
+              <div class="lookup-row">
+                <input id="seat" name="seat" inputmode="numeric" autocomplete="off" placeholder="np. 28" aria-describedby="seat-hint">
+                <button type="submit">Pokaż miejsce <span class="button-arrow" aria-hidden="true">→</span></button>
+              </div>
+              <p id="seat-hint" class="hint">Wybierz wagon, aby sprawdzić dostępne miejsca.</p>
+            </div>
+            <div id="result" class="result" role="status" aria-atomic="true"></div>
+            <a id="route-link" class="route-link" href="#map-title" hidden>Zobacz trasę na mapie <span aria-hidden="true">↓</span></a>
+          </div>
+        </form>
+      </section>
+      <section class="card map-card" aria-labelledby="map-title">
+        <header class="map-header">
+          <p class="eyebrow">02 <span aria-hidden="true">/</span> PLAN WAGONU</p>
+          <h2 id="map-title" tabindex="-1">Mapa miejsc</h2>
+        </header>
+        <figure>
+          <p id="map-empty" class="map-empty hint" hidden>Wybierz wagon, aby zobaczyć jego układ.</p>
+          <div class="map-stage" id="map-stage">
+            <svg id="wagon" class="wagon" role="img" aria-labelledby="wagon-title" aria-describedby="wagon-description"></svg>
+          </div>
+          <figcaption id="map-note">
+            <ul class="map-legend" aria-label="Legenda mapy">
+              <li><span class="legend-icon legend-start" aria-hidden="true"></span> Wejście</li>
+              <li><span class="legend-icon legend-path" aria-hidden="true"></span> Trasa</li>
+              <li><span class="legend-icon legend-seat" aria-hidden="true"></span> Twoje miejsce</li>
+            </ul>
+            <p>Drzwi A są u góry mapy, a drzwi B na dole. Numery rzędów liczymy od drzwi A.</p>
+          </figcaption>
+        </figure>
+      </section>
+    </div>
     <noscript><p>Do wyszukania miejsca potrzebny jest JavaScript.</p></noscript>
     <footer><p>Układ i numeracja są fikcyjne. To demo, nie oficjalna mapa przewoźnika. Aplikacja nie używa lokalizacji telefonu ani nie wysyła numeru miejsca.</p></footer>
   </main>
