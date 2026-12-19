@@ -50,3 +50,12 @@ export function findSeat(value, door, wagon = DEFAULT_WAGON) {
     rowsBefore: door === "A" ? seat.row - 1 : WAGONS[wagon].rows.length - seat.row,
   };
 }
+
+export function guideSentence({ number, rowsBefore, window: byWindow }) {
+  const count = rowsBefore;
+  const last = count % 10;
+  const noun = count === 1 ? "rząd" :
+    last >= 2 && last <= 4 && (count % 100 < 12 || count % 100 > 14) ? "rzędy" : "rzędów";
+  const walk = count === 0 ? "To pierwszy rząd od tego wejścia." : "Przejdź " + count + " " + noun + ".";
+  return walk + " Miejsce " + number + " jest " + (byWindow ? "przy oknie." : "przy przejściu.");
+}

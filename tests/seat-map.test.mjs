@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findSeat, readDoor, readEntry, ROWS, WAGONS } from "../docs/seat-map.mjs";
+import { findSeat, guideSentence, readDoor, readEntry, ROWS, WAGONS } from "../docs/seat-map.mjs";
+import { routePath } from "../docs/map-view.mjs";
 
 test("link preselects only one known entrance", () => {
   assert.equal(readDoor("?door=A"), "A");
@@ -52,4 +53,19 @@ test("the 1+2 layout handles sparse seat numbers and both doors", () => {
   assert.equal(new Set(seats).size, 24);
   for (const n of seats)
     assert.equal(findSeat(n, "A", "8").rowsBefore + findSeat(n, "B", "8").rowsBefore, 7);
+});
+
+test("guide wording covers requested QR journey, first row and plural forms", () => {
+  assert.equal(guideSentence(findSeat("53", "B", "8")), "Przejdź 3 rzędy. Miejsce 53 jest przy oknie.");
+  assert.equal(guideSentence(findSeat("11", "A", "8")), "To pierwszy rząd od tego wejścia. Miejsce 11 jest przy oknie.");
+  assert.equal(guideSentence(findSeat("82", "B", "8")), "To pierwszy rząd od tego wejścia. Miejsce 82 jest przy przejściu.");
+  assert.match(guideSentence(findSeat("22", "A", "8")), /^Przejdź 1 rząd\./);
+  assert.match(guideSentence(findSeat("63", "A", "8")), /^Przejdź 5 rzędów\./);
+});
+
+test("route starts at the selected end and turns into the exact seat", () => {
+  assert.equal(routePath(findSeat("53", "B", "8"), 8), "M 160 366 V 226 H 253 V 210");
+  assert.equal(routePath(findSeat("51", "A", "8"), 8), "M 160 18 V 194 H 117 V 210");
+  assert.equal(routePath(findSeat("11", "A", "8"), 8), "M 160 18 V 50 H 117 V 66");
+  assert.equal(routePath(findSeat("83", "B", "8"), 8), "M 160 366 V 334 H 253 V 318");
 });

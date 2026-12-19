@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Demonstracyjna mapa miejsc w jednym wagonie.">
+  <meta name="description" content="Demonstracyjna mapa miejsc w wagonach kolejowych.">
   <title>LocatorDevice | Znajdź miejsce</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.mjs"></script>
@@ -30,15 +30,16 @@
         <button type="submit">Pokaż miejsce</button>
       </div>
       <p id="seat-hint" class="hint">Wybierz wagon, aby sprawdzić dostępne miejsca.</p>
-      <p id="result" class="result" role="status" aria-atomic="true"></p>
+      <div id="result" class="result" role="status" aria-atomic="true"></div>
+      <a id="route-link" class="route-link" href="#map-title" hidden>Zobacz trasę na mapie ↓</a>
     </form>
     <section class="card map-card" aria-labelledby="map-title">
       <p class="eyebrow">SKŁAD DEMONSTRACYJNY</p>
-      <h2 id="map-title">Mapa miejsc</h2>
+      <h2 id="map-title" tabindex="-1">Mapa miejsc</h2>
       <figure aria-describedby="map-note">
-        <div class="map-scroll" tabindex="0" role="region" aria-label="Przewijana mapa wagonu"><div class="map-inner"><div class="orientation"><span data-door="A">Drzwi A</span><strong>Korytarz</strong><span data-door="B">Drzwi B</span></div>
-        <div class="wagon" id="wagon" aria-hidden="true"></div></div></div>
-        <figcaption id="map-note">Rzędy są numerowane od drzwi A. Na wąskim ekranie przesuń mapę w bok.</figcaption>
+        <p id="map-empty" class="hint" hidden>Wybierz wagon, aby zobaczyć jego układ.</p>
+        <svg id="wagon" class="wagon" role="img" aria-labelledby="wagon-title" aria-describedby="wagon-description"></svg>
+        <figcaption id="map-note">Drzwi A są u góry mapy, a drzwi B na dole. Numery rzędów liczymy od drzwi A.</figcaption>
       </figure>
     </section>
     <noscript><p>Do wyszukania miejsca potrzebny jest JavaScript.</p></noscript>
