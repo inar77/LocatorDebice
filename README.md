@@ -10,7 +10,7 @@ W katalogu repozytorium uruchom:
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-Otwórz [wagon 7 od drzwi A](http://127.0.0.1:8000/?wagon=7&door=A) z miejscem **28** lub [wagon 8 od drzwi B](http://127.0.0.1:8000/?wagon=8&door=B) z miejscem **53**. Bez parametrów można samodzielnie wybrać wagon i drzwi. Starszy link z samym `door` nadal wskazuje wagon 7. Numer miejsca nie jest wysyłany na serwer.
+Otwórz [wagon 7 od drzwi A](http://127.0.0.1:8000/?wagon=7&door=A) z miejscem **28** lub [wagon 8 od drzwi B](http://127.0.0.1:8000/?wagon=8&door=B) z miejscem **53**. Pełny link pokazuje wagon wskazany przez kod przy wejściu. Pasażer porównuje go z biletem i wpisuje tylko numer miejsca. Bez linku aplikacja nie zgaduje startu: pomaga znaleźć numer wagonu i oznaczenie przy drzwiach. Można sprawdzić rząd i miejsce po wpisaniu wagonu, bez trasy. Osoba, która zna również oznaczenie wejścia, może je potwierdzić ręcznie. Starszy link z samym `door` pokazuje wyłącznie przykład dla wagonu 7. Numer miejsca nie jest wysyłany na serwer.
 
 Wagony są fikcyjne: wagon 7 ma 10 rzędów w układzie 2+2, a wagon 8 ma 8 rzędów w układzie 1+2 z nieciągłą numeracją. Kierunek na ekranie zależy od drzwi, a liczba rzędów do minięcia jest liczona od wybranego wejścia. To nie jest mapa prawdziwego wagonu ani instrukcja dla pasażerów.
 

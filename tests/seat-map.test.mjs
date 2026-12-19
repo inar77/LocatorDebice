@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findSeat, guideSentence, readDoor, readEntry, ROWS, WAGONS } from "../docs/seat-map.mjs";
+import { findSeat, guideSentence, readDoor, readEntry, readPassengerEntry, passengerInstruction, seatPosition, ROWS, WAGONS } from "../docs/seat-map.mjs";
 import { routePath } from "../docs/map-view.mjs";
 
 test("link preselects only one known entrance", () => {
@@ -68,4 +68,26 @@ test("route starts at the selected end and turns into the exact seat", () => {
   assert.equal(routePath(findSeat("51", "A", "8"), 8), "M 160 18 V 194 H 117 V 210");
   assert.equal(routePath(findSeat("11", "A", "8"), 8), "M 160 18 V 50 H 117 V 66");
   assert.equal(routePath(findSeat("83", "B", "8"), 8), "M 160 366 V 334 H 253 V 318");
+});
+
+test("passenger mode only routes from a complete link; malformed links don't guess", () => {
+  assert.deepEqual(readPassengerEntry("?wagon=8&door=B"), { wagon: "8", door: "B", source: "qr" });
+  assert.deepEqual(readPassengerEntry("?door=A"), { wagon: "7", door: "A", source: "demo" });
+  assert.deepEqual(readPassengerEntry(""), { wagon: null, door: null, source: "unknown", incomplete: false });
+  for (const q of ["?wagon=8", "?door=X", "?wagon=&door=A", "?wagon=8&door=A&door=B",
+    "?wagon=7&wagon=8&door=A", "?wagon=99&door=B"]) {
+    assert.deepEqual(readPassengerEntry(q), { wagon: null, door: null, source: "unknown", incomplete: true });
+  }
+});
+test("seat lookup does not use or invent an entrance or distance", () => {
+  assert.deepEqual(seatPosition("53", "8"), { number: 53, row: 5, column: 3, window: true });
+  assert.deepEqual(seatPosition("14", "8"), { error: "seat" });
+  assert.deepEqual(seatPosition("53", null), { error: "wagon" });
+});
+test("plain guidance distinguishes passing rows, the first row and a legacy example", () => {
+  assert.equal(passengerInstruction(findSeat(53, "B", "8")), "Idź korytarzem i miń 3 rzędy. W następnym rzędzie znajdziesz miejsce 53 przy oknie.");
+  assert.match(passengerInstruction(findSeat(53, "A", "8")), /miń 4 rzędy/);
+  assert.match(passengerInstruction(findSeat(83, "B", "8")), /w pierwszym rzędzie/);
+  assert.match(passengerInstruction(findSeat(11, "A", "7"), true), /w pierwszym rzędzie/);
+  assert.match(passengerInstruction(findSeat(11, "B", "7"), true), /^W tym przykładzie/);
 });

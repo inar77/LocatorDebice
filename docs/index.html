@@ -25,75 +25,81 @@
     <div class="workspace">
       <section class="guide-pane" aria-labelledby="page-title">
         <header class="intro">
-          <p class="eyebrow">01 <span aria-hidden="true">/</span> PROWADZENIE DO MIEJSCA</p>
           <h1 id="page-title">Znajdź swoje miejsce<span class="title-dot">.</span></h1>
-          <p>Wpisz numer z biletu. Zobaczysz trasę od wybranych drzwi.</p>
+          <p>Przewodnik po wagonie kolejowym. To wersja próbna.</p>
         </header>
-        <form id="lookup" class="card lookup-card" novalidate>
-          <div class="entry-strip">
-            <div class="entry-title">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M12 22s6-5.7 6-12a6 6 0 0 0-12 0c0 6.3 6 12 6 12Z"/><circle cx="12" cy="10" r="2"/>
-              </svg>
-              Punkt startowy
+
+        <section id="entry-help" class="card help-card" aria-labelledby="help-title">
+          <h2 id="help-title" tabindex="-1">Najpierw znajdź swoje wejście</h2>
+          <p id="entry-warning" class="plain-warning" hidden>Ten link nie wskazuje wagonu i wejścia. Nie pokażemy trasy, dopóki nie znamy punktu startu.</p>
+          <ol class="help-steps">
+            <li><strong>Sprawdź numer wagonu.</strong> Na bilecie znajdź napis „Wagon”. Tego samego numeru szukaj na oznaczeniu przy drzwiach.</li>
+            <li><strong>Zeskanuj kod przy wejściu.</strong> Jeśli widzisz naklejkę LocatorDevice z kodem QR, otwórz aparat, skieruj go na kod i dotknij wyświetlonego linku.</li>
+          </ol>
+          <p class="help-fallback"><strong>Nie ma kodu albo nie widzisz numeru?</strong> Poproś obsługę pociągu o pomoc. Naklejki LocatorDevice są tylko elementem demonstracji.</p>
+
+          <details id="manual-entry" class="manual-entry">
+            <summary>Znam numer wagonu</summary>
+            <form id="manual-form" class="manual-form" novalidate>
+              <label class="field-label" for="wagon-choice">Numer wagonu</label>
+              <select class="wagon-choice" id="wagon-choice" name="wagon"><option value="">Wybierz numer</option></select>
+              <p>Możesz zobaczyć rząd i miejsce bez wskazówek, którędy iść.</p>
+              <button type="submit" class="manual-button">Znajdź miejsce bez trasy</button>
+              <details id="door-options" class="door-options">
+                <summary>Znam też oznaczenie wejścia</summary>
+                <p>Wybierz wejście tylko wtedy, gdy widzisz przy nim oznaczenie A albo B.</p>
+                <fieldset>
+                  <legend class="field-label">Oznaczenie przy drzwiach</legend>
+                  <div class="door-picker">
+                    <label class="choice"><input type="radio" name="door" value="A"> Wejście A</label>
+                    <label class="choice"><input type="radio" name="door" value="B"> Wejście B</label>
+                  </div>
+                </fieldset>
+                <button type="button" class="manual-button" id="confirm-entry">Potwierdź wejście</button>
+              </details>
+              <p id="manual-status" class="result error" role="status" aria-atomic="true"></p>
+            </form>
+          </details>
+        </section>
+
+        <section id="seat-section" class="card lookup-card" aria-labelledby="entry-title" hidden>
+          <header class="entry-strip">
+            <h2 id="entry-title">Wagon</h2>
+            <p id="entry-note"></p>
+          </header>
+          <form id="lookup" class="form-body" novalidate>
+            <label class="field-label" for="seat">Numer miejsca z biletu</label>
+            <div class="lookup-row">
+              <input id="seat" name="seat" inputmode="numeric" autocomplete="off" placeholder="np. 53" aria-describedby="seat-hint result">
+              <button id="submit-seat" type="submit">Pokaż drogę</button>
             </div>
-            <div class="entry-tags">
-              <span class="entry-tag" id="context-wagon" hidden></span>
-              <span class="entry-tag" id="context-door" hidden></span>
-              <span class="entry-tag qr-tag" id="context-link" hidden>Z linku</span>
-            </div>
-          </div>
-          <div class="form-body">
-            <div class="entry-picker">
-              <div>
-                <label class="field-label" for="wagon-choice">Wagon z biletu</label>
-                <select class="wagon-choice" id="wagon-choice" name="wagon"><option value="">Wybierz wagon</option></select>
-              </div>
-              <fieldset>
-                <legend class="field-label">Drzwi wejściowe</legend>
-                <div class="door-picker">
-                  <label class="choice"><input type="radio" name="door" value="A" aria-label="Drzwi A"><span aria-hidden="true">A</span></label>
-                  <label class="choice"><input type="radio" name="door" value="B" aria-label="Drzwi B"><span aria-hidden="true">B</span></label>
-                </div>
-              </fieldset>
-            </div>
-            <p id="entry-hint" class="hint">Wybierz wejście oznaczone na mapie.</p>
-            <div class="seat-picker">
-              <label class="field-label" for="seat">Numer miejsca</label>
-              <div class="lookup-row">
-                <input id="seat" name="seat" inputmode="numeric" autocomplete="off" placeholder="np. 28" aria-describedby="seat-hint">
-                <button type="submit">Pokaż miejsce <span class="button-arrow" aria-hidden="true">→</span></button>
-              </div>
-              <p id="seat-hint" class="hint">Wybierz wagon, aby sprawdzić dostępne miejsca.</p>
-            </div>
+            <p id="seat-hint" class="hint">Na bilecie szukaj napisu „Miejsce”.</p>
             <div id="result" class="result" role="status" aria-atomic="true"></div>
-            <a id="route-link" class="route-link" href="#map-title" hidden>Zobacz trasę na mapie <span aria-hidden="true">↓</span></a>
-          </div>
-        </form>
+            <button type="button" class="secondary-button" id="reset-entry">Mam inny wagon lub inne wejście</button>
+          </form>
+        </section>
       </section>
-      <section class="card map-card" aria-labelledby="map-title">
-        <header class="map-header">
-          <p class="eyebrow">02 <span aria-hidden="true">/</span> PLAN WAGONU</p>
-          <h2 id="map-title" tabindex="-1">Mapa miejsc</h2>
-        </header>
+      <details id="map-panel" class="card map-card" hidden>
+        <summary>Zobacz mapę wagonu</summary>
+        <div class="map-header">
+          <h2 id="map-title">Mapa miejsc</h2>
+        </div>
         <figure>
-          <p id="map-empty" class="map-empty hint" hidden>Wybierz wagon, aby zobaczyć jego układ.</p>
           <div class="map-stage" id="map-stage">
             <svg id="wagon" class="wagon" role="img" aria-labelledby="wagon-title" aria-describedby="wagon-description"></svg>
           </div>
           <figcaption id="map-note">
             <ul class="map-legend" aria-label="Legenda mapy">
-              <li><span class="legend-icon legend-start" aria-hidden="true"></span> Wejście</li>
-              <li><span class="legend-icon legend-path" aria-hidden="true"></span> Trasa</li>
+              <li><span class="legend-icon legend-start" aria-hidden="true"></span> Wybrane wejście</li>
+              <li><span class="legend-icon legend-path" aria-hidden="true"></span> Droga do miejsca</li>
               <li><span class="legend-icon legend-seat" aria-hidden="true"></span> Twoje miejsce</li>
             </ul>
-            <p>Drzwi A są u góry mapy, a drzwi B na dole. Numery rzędów liczymy od drzwi A.</p>
           </figcaption>
         </figure>
-      </section>
+      </details>
     </div>
     <noscript><p>Do wyszukania miejsca potrzebny jest JavaScript.</p></noscript>
-    <footer><p>Układ i numeracja są fikcyjne. To demo, nie oficjalna mapa przewoźnika. Aplikacja nie używa lokalizacji telefonu ani nie wysyła numeru miejsca.</p></footer>
+    <footer><p>To demo, nie oficjalna mapa przewoźnika. Układ i numery są fikcyjne. Nie korzystamy z lokalizacji telefonu ani nie wysyłamy numeru miejsca.</p></footer>
   </main>
 </body>
 </html>

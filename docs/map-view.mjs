@@ -30,18 +30,18 @@ function shape(name, attributes = {}, text = "") {
   return node;
 }
 
-function marker(door, y, active) {
-  const width = active ? 182 : 92;
+function marker(door, y, active, demo) {
+  const width = active ? 182 : 100;
   const group = shape("g", { class: active ? "map-door active" : "map-door", "data-door": door });
   group.append(
     shape("rect", { x: AISLE_X - width / 2, y: y - 14, width, height: 28, rx: 14 }),
     shape("text", { x: AISLE_X, y, "dominant-baseline": "central" },
-      active ? "Jesteś tutaj · drzwi " + door : "Drzwi " + door)
+      active ? (demo ? "Początek przykładu" : "Twoje wejście") : "Inne wejście")
   );
   return group;
 }
 
-export function renderWagon(svg, wagon, door, match = null) {
+export function renderWagon(svg, wagon, door, match = null, demo = false) {
   svg.replaceChildren();
   svg.toggleAttribute("hidden", !wagon);
   if (!wagon) return;
@@ -53,10 +53,10 @@ export function renderWagon(svg, wagon, door, match = null) {
   svg.setAttribute("width", WIDTH);
   svg.setAttribute("height", height);
   const description = match
-    ? "Trasa od drzwi " + door + " do miejsca " + match.number + " w rzędzie " + match.row + "."
+    ? (demo ? "Przykładowa trasa" : "Trasa od wybranego wejścia") + " do miejsca " + match.number + " w rzędzie " + match.row + "."
     : door
-      ? "Jesteś tutaj: drzwi " + door + ". Wyszukaj miejsce, aby wyznaczyć trasę."
-      : "Wybierz drzwi A albo B, aby oznaczyć wejście.";
+      ? "Wyszukaj miejsce, aby wyznaczyć trasę od wybranego wejścia."
+      : "Nie wybrano wejścia.";
   svg.append(
     shape("title", { id: "wagon-title" }, "Mapa miejsc: " + wagon.label),
     shape("desc", { id: "wagon-description" }, description),
@@ -97,5 +97,5 @@ export function renderWagon(svg, wagon, door, match = null) {
       svg.append(group);
     }
   }
-  svg.append(marker("A", DOOR_A_Y, door === "A"), marker("B", bottom, door === "B"));
+  svg.append(marker("A", DOOR_A_Y, door === "A", demo), marker("B", bottom, door === "B", demo));
 }

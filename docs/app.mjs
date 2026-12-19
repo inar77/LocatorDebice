@@ -1,67 +1,64 @@
-import { DOORS, WAGONS, findSeat, guideSentence, readEntry } from "./seat-map.mjs";
+import { DOORS, WAGONS, findSeat, seatPosition, passengerInstruction, readPassengerEntry } from "./seat-map.mjs";
 import { renderWagon } from "./map-view.mjs";
 
-const form = document.querySelector("#lookup");
-const seatInput = document.querySelector("#seat");
-const wagon = document.querySelector("#wagon");
-const choice = document.querySelector("#wagon-choice");
-const result = document.querySelector("#result");
-const routeLink = document.querySelector("#route-link");
-const hint = document.querySelector("#entry-hint");
-const seatHint = document.querySelector("#seat-hint");
-const mapTitle = document.querySelector("#map-title");
-const mapEmpty = document.querySelector("#map-empty");
-const mapNote = document.querySelector("#map-note");
-const mapStage = document.querySelector("#map-stage");
-const wagonTag = document.querySelector("#context-wagon");
-const doorTag = document.querySelector("#context-door");
-const linkTag = document.querySelector("#context-link");
-const radios = [...form.querySelectorAll('input[name="door"]')];
-
-const entry = readEntry(window.location.search);
-let wagonId = entry.wagon;
-let door = entry.door;
-let currentMatch = null;
-let fromLink = Boolean(entry.door);
+const el = (id) => document.getElementById(id);
+const form = el("lookup");
+const seatInput = el("seat");
+const wagon = el("wagon");
+const choice = el("wagon-choice");
+const mapPanel = el("map-panel");
+const mapTitle = el("map-title");
+const result = el("result");
+const manualForm = el("manual-form");
+const manualStatus = el("manual-status");
+const radios = [...manualForm.querySelectorAll('input[name="door"]')];
+let entry = readPassengerEntry(window.location.search);
 
 for (const w of Object.values(WAGONS)) {
   const option = document.createElement("option");
-  option.textContent = w.label.replace("układ ", "");
+  option.textContent = "Wagon " + w.id;
   option.value = w.id;
   choice.append(option);
 }
-choice.value = wagonId ?? "";
-for (const radio of radios) radio.checked = radio.value === door;
 
-function drawWagon() {
-  const layout = WAGONS[wagonId];
-  mapTitle.textContent = layout ? "Mapa miejsc · " + layout.label : "Mapa miejsc";
-  mapEmpty.hidden = Boolean(layout);
-  mapStage.hidden = !layout;
-  mapNote.hidden = !layout;
-  wagonTag.hidden = !layout;
-  wagonTag.textContent = layout ? "Wagon " + wagonId : "";
-  doorTag.hidden = !door;
-  doorTag.textContent = door ? DOORS[door] : "";
-  linkTag.hidden = !fromLink;
-  renderWagon(wagon, layout, door, currentMatch);
+function showEntry() {
+  const layout = WAGONS[entry.wagon];
+  el("entry-help").hidden = Boolean(layout);
+  el("entry-warning").hidden = !entry.incomplete;
+  el("seat-section").hidden = !layout;
+  if (!layout) return;
 
-  seatInput.placeholder = layout ? "np. " + layout.example : "";
-  if (!layout) {
-    seatHint.textContent = "Wybierz wagon, aby sprawdzić dostępne miejsca.";
-  } else if (layout.id === "7") {
-    seatHint.textContent = "W tym wagonie demo miejsca mają numery od 11 do 50.";
+  const title = el("entry-title");
+  const note = el("entry-note");
+  const submit = el("submit-seat");
+  seatInput.placeholder = "np. " + layout.example;
+  const wagonText = "Wagon " + entry.wagon;
+  if (entry.source === "qr") {
+    title.textContent = wagonText + " · z kodu przy wejściu";
+    note.textContent = "Sprawdź, czy na bilecie masz wagon " + entry.wagon + ".";
+    submit.textContent = "Pokaż drogę";
+  } else if (entry.source === "demo") {
+    title.textContent = "Przykład · " + wagonText.toLowerCase();
+    note.textContent = "Starszy link nie podaje wagonu. Pokażemy tylko przykład dla wagonu " + entry.wagon + ".";
+    submit.textContent = "Pokaż przykład";
+  } else if (entry.source === "manual") {
+    title.textContent = wagonText + " · wybrane wejście " + entry.door;
+    note.textContent = "Wskazówki zaczną się od wejścia, które wybrałeś.";
+    submit.textContent = "Pokaż drogę";
   } else {
-    seatHint.textContent = "Numery od 11 do 83, wyłącznie z końcówką 1, 2 lub 3 (np. 11, 12, 13; 21, 22, 23).";
+    title.textContent = wagonText + " · bez trasy";
+    note.textContent = "Pokażemy rząd i położenie miejsca. Bez wskazanego wejścia nie powiemy, którędy iść.";
+    submit.textContent = "Pokaż miejsce";
   }
 }
 
 function clearResult() {
-  currentMatch = null;
-  routeLink.hidden = true;
   seatInput.removeAttribute("aria-invalid");
   result.className = "result";
   result.textContent = "";
+  mapPanel.hidden = true;
+  mapPanel.open = false;
+  wagon.replaceChildren();
 }
 
 function makeText(tag, className, value) {
@@ -71,11 +68,13 @@ function makeText(tag, className, value) {
   return node;
 }
 
-function guideCard(match) {
+function guideCard(match, hasRoute) {
   const summary = document.createElement("div");
   summary.className = "route-summary";
   summary.setAttribute("aria-hidden", "true");
-  if (match.rowsBefore) {
+  let headline = "Rząd " + match.row;
+  if (hasRoute && match.rowsBefore === 0) headline = "Pierwszy rząd";
+  if (hasRoute && match.rowsBefore > 0) {
     const distance = document.createElement("div");
     distance.className = "route-metric";
     const noun = match.rowsBefore === 1 ? "rząd" : match.rowsBefore < 5 ? "rzędy" : "rzędów";
@@ -85,79 +84,83 @@ function guideCard(match) {
     );
     summary.append(distance);
   } else {
-    summary.append(makeText("strong", "route-first", "Pierwszy rząd"));
+    summary.append(makeText("strong", "route-first", headline));
   }
   const seatTag = makeText("div", "route-seat", "Miejsce");
   seatTag.append(makeText("strong", "", String(match.number)));
   summary.append(seatTag);
 
-  const kicker = makeText("p", "route-kicker", "TRASA DO MIEJSCA");
+  const demo = entry.source === "demo";
+  const kicker = makeText("p", "route-kicker", demo ? "PRZYKŁAD TRASY" : "MIEJSCE W WAGONIE " + entry.wagon);
   kicker.setAttribute("aria-hidden", "true");
+  const where = match.window ? "przy oknie" : "przy przejściu";
+  const sentence = hasRoute ? passengerInstruction(match, demo) :
+    "Miejsce " + match.number + " jest w rzędzie " + match.row + ", " + where + ".";
   result.classList.add("is-route");
-  result.append(kicker, summary,
-    makeText("p", "route-instruction", guideSentence(match)),
-    makeText("p", "route-context", "Wagon " + wagonId + " · drzwi " + match.door + " · rząd " + match.row)
-  );
+  result.append(kicker, summary, makeText("p", "route-instruction", sentence));
 }
 
 function showResult() {
   clearResult();
-  const match = findSeat(seatInput.value, door, wagonId);
+  if (!entry.wagon) return;
+  const hasRoute = Boolean(entry.door);
+  const match = hasRoute ? findSeat(seatInput.value, entry.door, entry.wagon) : seatPosition(seatInput.value, entry.wagon);
   if (match.error) {
     result.classList.add("error");
-    if (match.error === "wagon") {
-      result.textContent = "Najpierw wybierz wagon.";
-      choice.focus();
-    } else if (match.error === "door") {
-      result.textContent = "Najpierw wybierz drzwi A lub B.";
-      radios[0].focus();
-    } else {
-      result.textContent = "W wagonie " + wagonId + " nie ma takiego miejsca. Sprawdź numer na bilecie.";
-      seatInput.setAttribute("aria-invalid", "true");
-      seatInput.focus();
-    }
-  } else {
-    currentMatch = match;
-    guideCard(match);
-    routeLink.hidden = false;
+    result.textContent = seatInput.value.trim()
+      ? "W wagonie " + entry.wagon + " nie ma takiego miejsca. Sprawdź numer na bilecie."
+      : "Wpisz numer miejsca z biletu.";
+    seatInput.setAttribute("aria-invalid", "true");
+    seatInput.focus();
+    return;
   }
-  drawWagon();
+  guideCard(match, hasRoute);
+  if (hasRoute) {
+    mapTitle.textContent = "Mapa miejsc w wagonie " + entry.wagon;
+    mapPanel.hidden = false;
+    renderWagon(wagon, WAGONS[entry.wagon], entry.door, match, entry.source === "demo");
+  }
 }
 
-if (entry.invalid === "wagon") hint.textContent = "Link wskazuje nieznany wagon. Wybierz wagon i drzwi ręcznie.";
-else if (entry.invalid === "door") hint.textContent = "Link nie wskazuje poprawnych drzwi. Wybierz wejście ręcznie.";
-else if (door) hint.hidden = true;
+function useManualEntry(withDoor) {
+  manualStatus.textContent = "";
+  if (!Object.hasOwn(WAGONS, choice.value)) {
+    manualStatus.textContent = "Wybierz numer wagonu z biletu.";
+    choice.focus();
+    return;
+  }
+  const door = withDoor ? radios.find((radio) => radio.checked)?.value : null;
+  if (withDoor && !Object.hasOwn(DOORS, door)) {
+    manualStatus.textContent = "Wybierz oznaczenie, które widzisz przy wejściu.";
+    radios[0].focus();
+    return;
+  }
+  entry = { wagon: choice.value, door, source: withDoor ? "manual" : "seat-only" };
+  clearResult();
+  showEntry();
+  seatInput.focus();
+}
 
-drawWagon();
+showEntry();
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   showResult();
 });
-choice.addEventListener("change", () => {
-  wagonId = Object.hasOwn(WAGONS, choice.value) ? choice.value : null;
-  door = null;
-  fromLink = false;
-  hint.hidden = false;
-  seatInput.value = "";
-  for (const radio of radios) radio.checked = false;
-  hint.textContent = wagonId ? "Wybierz wejście w wagonie " + wagonId + "." : "Najpierw wybierz wagon.";
-  clearResult();
-  drawWagon();
+seatInput.addEventListener("input", clearResult);
+manualForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  useManualEntry(false);
 });
-for (const radio of radios) {
-  radio.addEventListener("change", () => {
-    door = radio.value;
-    fromLink = false;
-    hint.hidden = true;
-    if (currentMatch) showResult();
-    else {
-      clearResult();
-      drawWagon();
-    }
-  });
-}
-seatInput.addEventListener("input", () => {
-  const hadRoute = Boolean(currentMatch);
+el("confirm-entry").addEventListener("click", () => useManualEntry(true));
+el("reset-entry").addEventListener("click", () => {
+  entry = { wagon: null, door: null, source: "unknown" };
+  seatInput.value = "";
+  choice.value = "";
+  for (const radio of radios) radio.checked = false;
+  el("manual-entry").open = false;
+  el("door-options").open = false;
+  manualStatus.textContent = "";
   clearResult();
-  if (hadRoute) drawWagon();
+  showEntry();
+  el("help-title").focus();
 });
