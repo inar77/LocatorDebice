@@ -1,26 +1,52 @@
-// Synthetic 2+2 layout: sequential numbers, not a carrier's seat numbering.
+// Fikcyjne dane demonstracyjne, nie numeracja przewoźnika.
+// Każdy rząd ma sloty: lewe okno, lewe przejście, prawe przejście, prawe okno.
+// null oznacza, że w danym slocie nie ma fotela.
 export const DOORS = Object.freeze({ A: "Drzwi A", B: "Drzwi B" });
-export const ROWS = Object.freeze(Array.from({ length: 10 }, (_, row) =>
-  Object.freeze(Array.from({ length: 4 }, (_, column) => 11 + row * 4 + column))
-));
-const positions = new Map(ROWS.flatMap((row, r) =>
-  row.map((number, c) => [number, { row: r + 1, column: c, window: c === 0 || c === 3 }])
-));
+export const DEFAULT_WAGON = "7";
+const layouts = [
+  { id: "7", label: "Wagon 7 · układ 2+2", example: 28, rows: Array.from({ length: 10 }, (_, r) =>
+    Array.from({ length: 4 }, (_, c) => 11 + r * 4 + c)) },
+  { id: "8", label: "Wagon 8 · układ 1+2", example: 53, rows: Array.from({ length: 8 }, (_, r) =>
+    [null, 11 + r * 10, 12 + r * 10, 13 + r * 10]) },
+];
+export const WAGONS = Object.freeze(Object.fromEntries(layouts.map(({ rows, ...wagon }) => [
+  wagon.id, Object.freeze({ ...wagon, rows: Object.freeze(rows.map(row => Object.freeze(row))) }),
+])));
+export const ROWS = WAGONS[DEFAULT_WAGON].rows;
+const positions = new Map(Object.values(WAGONS).map(wagon => [
+  wagon.id, new Map(wagon.rows.flatMap((row, r) =>
+    row.flatMap((number, c) => number === null ? [] :
+      [[number, { row: r + 1, column: c, window: c === 0 || c === 3 || (c === 1 && row[0] === null) }]]))),
+]));
 
 export function readDoor(search) {
   const values = new URLSearchParams(search).getAll("door");
   return values.length === 1 && Object.hasOwn(DOORS, values[0]) ? values[0] : null;
 }
 
-export function findSeat(value, door) {
+export function readEntry(search) {
+  const ids = new URLSearchParams(search).getAll("wagon");
+  if (ids.length > 1 || (ids.length === 1 && !Object.hasOwn(WAGONS, ids[0])))
+    return { wagon: null, door: null, invalid: "wagon" };
+  const door = readDoor(search);
+  return {
+    wagon: ids[0] ?? DEFAULT_WAGON,
+    door,
+    invalid: !door && new URLSearchParams(search).has("door") ? "door" : null,
+  };
+}
+
+export function findSeat(value, door, wagon = DEFAULT_WAGON) {
+  const map = positions.get(wagon);
+  if (!map) return { error: "wagon" };
   if (!Object.hasOwn(DOORS, door)) return { error: "door" };
   const raw = String(value).trim();
   const number = Number(raw);
-  if (!/^\d{2}$/.test(raw) || !positions.has(number)) return { error: "seat" };
-  const seat = positions.get(number);
+  if (!/^\d{2}$/.test(raw) || !map.has(number)) return { error: "seat" };
+  const seat = map.get(number);
   return {
     number, door, ...seat,
     direction: door === "A" ? "right" : "left",
-    rowsBefore: door === "A" ? seat.row - 1 : ROWS.length - seat.row,
+    rowsBefore: door === "A" ? seat.row - 1 : WAGONS[wagon].rows.length - seat.row,
   };
 }

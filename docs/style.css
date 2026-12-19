@@ -29,7 +29,7 @@ figure { margin: 0; }
 .orientation { display: flex; align-items: center; justify-content: space-between; gap: .3rem; font-size: .79rem; margin-bottom: .55rem; }
 .orientation span { border: 1px solid #b8c8d8; border-radius: .4rem; padding: .25rem .4rem; }
 .orientation .entry { background: #dceffa; border-color: #07537b; font-weight: 750; }
-.wagon { display: grid; grid-template-columns: repeat(10, minmax(2.4rem, 1fr)); gap: .25rem; overflow-x: auto; padding: .5rem; border: 1px solid #bed0df; border-radius: .65rem; background: #f3f7fa; }
+.wagon { display: grid; grid-template-columns: repeat(var(--rows, 10), minmax(2.4rem, 1fr)); gap: .25rem; overflow-x: auto; padding: .5rem; border: 1px solid #bed0df; border-radius: .65rem; background: #f3f7fa; }
 .row { display: grid; grid-template-rows: 1.15rem repeat(2, 1.9rem) .7rem repeat(2, 1.9rem); gap: .2rem; }
 .row-number { text-align: center; color: #415870; font-size: .76rem; font-weight: 700; }
 .aisle { background: #d0dbe7; }
@@ -41,3 +41,6 @@ footer p { margin: 0; }
 .map-scroll { overflow-x: auto; }
 .map-inner { min-width: 29rem; }
 .wagon { overflow: visible; }
+
+.wagon-choice { display: block; font: inherit; background: white; color: inherit; border: 1px solid #8096aa; border-radius: .5rem; padding: .5rem .65rem; margin-bottom: .95rem; min-height: 2.75rem; }
+.wagon:empty { display: none; }

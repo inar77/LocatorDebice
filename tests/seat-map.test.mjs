@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findSeat, readDoor, ROWS } from "../docs/seat-map.mjs";
+import { findSeat, readDoor, readEntry, ROWS, WAGONS } from "../docs/seat-map.mjs";
 
 test("link preselects only one known entrance", () => {
   assert.equal(readDoor("?door=A"), "A");
@@ -30,4 +30,26 @@ test("rejects malformed, missing and out-of-range seats or doors", () => {
     assert.deepEqual(findSeat(value, "A"), { error: "seat" });
   for (const door of [null, "", "toString", "C"])
     assert.deepEqual(findSeat(12, door), { error: "door" });
+});
+
+test("wagon and door are selected together; legacy links still work", () => {
+  assert.deepEqual(readEntry("?wagon=8&door=B"), { wagon: "8", door: "B", invalid: null });
+  assert.deepEqual(readEntry("?door=A"), { wagon: "7", door: "A", invalid: null });
+  assert.deepEqual(readEntry("?wagon=7&door=X"), { wagon: "7", door: null, invalid: "door" });
+  for (const q of ["?wagon=99&door=B", "?wagon=7&wagon=8&door=A", "?wagon=toString&door=B"])
+    assert.deepEqual(readEntry(q), { wagon: null, door: null, invalid: "wagon" });
+});
+test("the 1+2 layout handles sparse seat numbers and both doors", () => {
+  assert.equal(findSeat("53", "B", "8").row, 5);
+  assert.equal(findSeat("53", "B", "8").rowsBefore, 3);
+  assert.equal(findSeat("83", "B", "8").rowsBefore, 0);
+  assert.equal(findSeat("11", "A", "8").window, true);
+  assert.equal(findSeat("12", "A", "8").window, false);
+  assert.deepEqual(findSeat("14", "B", "8"), { error: "seat" });
+  assert.deepEqual(findSeat("53", "B", "7"), { error: "seat" });
+  assert.deepEqual(findSeat("53", "B", null), { error: "wagon" });
+  const seats = WAGONS["8"].rows.flat().filter(n => n !== null);
+  assert.equal(new Set(seats).size, 24);
+  for (const n of seats)
+    assert.equal(findSeat(n, "A", "8").rowsBefore + findSeat(n, "B", "8").rowsBefore, 7);
 });
