@@ -36,16 +36,22 @@ export function readEntry(search) {
   };
 }
 
-export function findSeat(value, door, wagon = DEFAULT_WAGON) {
+export function seatPosition(value, wagon) {
   const map = positions.get(wagon);
   if (!map) return { error: "wagon" };
-  if (!Object.hasOwn(DOORS, door)) return { error: "door" };
   const raw = String(value).trim();
   const number = Number(raw);
   if (!/^\d{2}$/.test(raw) || !map.has(number)) return { error: "seat" };
-  const seat = map.get(number);
+  return { number, ...map.get(number) };
+}
+
+export function findSeat(value, door, wagon = DEFAULT_WAGON) {
+  if (!positions.has(wagon)) return { error: "wagon" };
+  if (!Object.hasOwn(DOORS, door)) return { error: "door" };
+  const seat = seatPosition(value, wagon);
+  if (seat.error) return seat;
   return {
-    number, door, ...seat,
+    ...seat, door,
     direction: door === "A" ? "right" : "left",
     rowsBefore: door === "A" ? seat.row - 1 : WAGONS[wagon].rows.length - seat.row,
   };
@@ -58,4 +64,25 @@ export function guideSentence({ number, rowsBefore, window: byWindow }) {
     last >= 2 && last <= 4 && (count % 100 < 12 || count % 100 > 14) ? "rzędy" : "rzędów";
   const walk = count === 0 ? "To pierwszy rząd od tego wejścia." : "Przejdź " + count + " " + noun + ".";
   return walk + " Miejsce " + number + " jest " + (byWindow ? "przy oknie." : "przy przejściu.");
+}
+
+// A route starts from a complete link or an explicitly chosen entrance.
+// Old door-only URLs are still useful as previews and never claim a real wagon.
+export function readPassengerEntry(search) {
+  const params = new URLSearchParams(search);
+  const entry = readEntry(search);
+  if (!entry.invalid && entry.door) {
+    return { wagon: entry.wagon, door: entry.door, source: params.has("wagon") ? "qr" : "demo" };
+  }
+  return { wagon: null, door: null, source: "unknown", incomplete: params.has("wagon") || params.has("door") };
+}
+
+export function passengerInstruction(match, demo = false) {
+  const where = match.window ? "przy oknie" : "przy przejściu";
+  const seat = "Miejsce " + match.number;
+  if (!match.rowsBefore) return seat + " jest w pierwszym rzędzie od tego wejścia, " + where + ".";
+  const noun = match.rowsBefore === 1 ? "rząd" : match.rowsBefore < 5 ? "rzędy" : "rzędów";
+  const distance = match.rowsBefore + " " + noun;
+  if (demo) return "W tym przykładzie droga do fotela mija " + distance + ". " + seat + " jest " + where + ".";
+  return "Idź korytarzem i miń " + distance + ". W następnym rzędzie znajdziesz miejsce " + match.number + " " + where + ".";
 }
