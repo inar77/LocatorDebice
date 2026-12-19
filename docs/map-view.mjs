@@ -61,10 +61,23 @@ export function renderWagon(svg, wagon, door, match = null) {
     shape("title", { id: "wagon-title" }, "Mapa miejsc: " + wagon.label),
     shape("desc", { id: "wagon-description" }, description),
     shape("rect", { class: "wagon-shell", x: 14, y: 29, width: 292, height: bottom - 58, rx: 15 }),
+    shape("path", { class: "wagon-spine", d: "M " + AISLE_X + " " + (DOOR_A_Y + 18) + " V " + (bottom - 18) }),
     shape("path", { class: "wagon-aisle", d: "M " + AISLE_X + " " + DOOR_A_Y + " V " + bottom })
   );
 
-  if (match) svg.append(shape("path", { class: "wagon-route", d: routePath(match, count), "data-route": door }));
+  if (match) {
+    const path = routePath(match, count);
+    const delta = door === "A" ? 1 : -1;
+    const arrowY = doorY(door, count) + delta * 23;
+    const chevron = "M 156 " + (arrowY - delta * 2) + " L 160 " + (arrowY + delta * 2) +
+      " L 164 " + (arrowY - delta * 2);
+    svg.append(
+      shape("path", { class: "wagon-route-halo", d: path }),
+      shape("path", { class: "wagon-route", d: path, "data-route": door }),
+      shape("circle", { class: "wagon-arrow-ring", cx: AISLE_X, cy: arrowY, r: 8 }),
+      shape("path", { class: "wagon-arrow", d: chevron })
+    );
+  }
 
   for (const [i, row] of wagon.rows.entries()) {
     const y = rowY(i + 1);
