@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demonstracyjna mapa miejsc w jednym wagonie.">
+  <title>LocatorDevice | Znajdź miejsce</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">LOCATORDEVICE <span>PROTOTYP</span></p>
+      <h1>Znajdź swoje miejsce</h1>
+      <p class="intro">Wybierz wagon i sprawdź, ile rzędów dzieli Cię od miejsca, licząc od drzwi, którymi wchodzisz.</p>
+    </header>
+    <form id="lookup" class="card" novalidate>
+      <label class="seat-label" for="wagon-choice">Wagon z biletu</label>
+      <select class="wagon-choice" id="wagon-choice" name="wagon"><option value="">Wybierz wagon</option></select>
+      <fieldset>
+        <legend>Którymi drzwiami wchodzisz?</legend>
+        <label class="choice"><input type="radio" name="door" value="A"> Drzwi A</label>
+        <label class="choice"><input type="radio" name="door" value="B"> Drzwi B</label>
+        <p id="entry-hint" class="hint">Wybierz wejście oznaczone na mapie.</p>
+      </fieldset>
+      <label class="seat-label" for="seat">Numer miejsca</label>
+      <div class="lookup-row">
+        <input id="seat" name="seat" inputmode="numeric" autocomplete="off" placeholder="np. 28" aria-describedby="seat-hint">
+        <button type="submit">Pokaż miejsce</button>
+      </div>
+      <p id="seat-hint" class="hint">Wybierz wagon, aby sprawdzić dostępne miejsca.</p>
+      <p id="result" class="result" role="status" aria-atomic="true"></p>
+    </form>
+    <section class="card map-card" aria-labelledby="map-title">
+      <p class="eyebrow">SKŁAD DEMONSTRACYJNY</p>
+      <h2 id="map-title">Mapa miejsc</h2>
+      <figure aria-describedby="map-note">
+        <div class="map-scroll" tabindex="0" role="region" aria-label="Przewijana mapa wagonu"><div class="map-inner"><div class="orientation"><span data-door="A">Drzwi A</span><strong>Korytarz</strong><span data-door="B">Drzwi B</span></div>
+        <div class="wagon" id="wagon" aria-hidden="true"></div></div></div>
+        <figcaption id="map-note">Rzędy są numerowane od drzwi A. Na wąskim ekranie przesuń mapę w bok.</figcaption>
+      </figure>
+    </section>
+    <noscript><p>Do wyszukania miejsca potrzebny jest JavaScript.</p></noscript>
+    <footer><p>Układ i numeracja są fikcyjne. To demo, nie oficjalna mapa przewoźnika. Aplikacja nie używa lokalizacji telefonu ani nie wysyła numeru miejsca.</p></footer>
+  </main>
+</body>
+</html>
